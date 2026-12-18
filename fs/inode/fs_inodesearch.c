@@ -38,6 +38,7 @@
 #include <nuttx/lib/lib.h>
 
 #include "inode/inode.h"
+#include "fs_heap.h"
 
 /****************************************************************************
  * Private Function Prototypes
@@ -448,7 +449,7 @@ void inode_search_release(FAR struct inode_search_s *desc)
 {
   if (desc->buffer != NULL)
     {
-      lib_put_tempbuffer(desc->buffer);
+      fs_heap_free(desc->buffer);
       desc->buffer = NULL;
     }
 }
@@ -538,7 +539,7 @@ int inode_search_setup(FAR struct inode_search_s *desc,
       buflen = PATH_MAX;
     }
 
-  desc->buffer = lib_get_tempbuffer(buflen);
+  desc->buffer = fs_heap_malloc(buflen);
   if (desc->buffer == NULL)
     {
       return -ENOMEM;
@@ -553,7 +554,7 @@ int inode_search_setup(FAR struct inode_search_s *desc,
 
           inode_search_release(desc);
           buflen = ret;
-          desc->buffer = lib_get_tempbuffer(buflen);
+          desc->buffer = fs_heap_malloc(buflen);
           if (desc->buffer == NULL)
             {
               return -ENOMEM;
@@ -727,7 +728,7 @@ int inode_search(FAR struct inode_search_s *desc, FAR struct inode **inodep)
                    * target.  Keep a copy of the rest of the path.
                    */
 
-                  rest = lib_get_tempbuffer(PATH_MAX);
+                  rest = fs_heap_malloc(PATH_MAX);
                   if (rest == NULL)
                     {
                       ret = -ENOMEM;
@@ -749,7 +750,7 @@ int inode_search(FAR struct inode_search_s *desc, FAR struct inode **inodep)
                        * does not exist.
                        */
 
-                      lib_put_tempbuffer(rest);
+                      fs_heap_free(rest);
                       ret = status;
                       break;
                     }
@@ -780,7 +781,7 @@ int inode_search(FAR struct inode_search_s *desc, FAR struct inode **inodep)
 
                           strlcat(desc->buffer, "/", PATH_MAX);
                           strlcat(desc->buffer, rest, PATH_MAX);
-                          lib_put_tempbuffer(rest);
+                          fs_heap_free(rest);
                           relpath = desc->relpath;
                           break;
                         }
@@ -788,7 +789,7 @@ int inode_search(FAR struct inode_search_s *desc, FAR struct inode **inodep)
 
                   /* desc->buffer holds the rest of the path from now on */
 
-                  lib_put_tempbuffer(desc->buffer);
+                  fs_heap_free(desc->buffer);
                   desc->buffer = rest;
 
                   if (INODE_IS_MOUNTPT(newnode))
