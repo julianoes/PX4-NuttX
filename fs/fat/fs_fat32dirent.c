@@ -1158,15 +1158,35 @@ static int fat_path2dirname(FAR const char **path,
        *   - we are creating file on NuttX -> write it as short file name
        */
 
-      if (strlen((FAR const char *)dirinfo->fd_lfname) <= DIR_MAXFNAME)
+      /* The 8+3 characters, the '.' between them and the terminator */
+
+      char name[DIR_MAXFNAME + 2];
+      int len;
+
+      /* A long name character may be wider than a char.  One that does not
+       * fit is not valid in a short file name either.
+       */
+
+      for (len = 0; len < DIR_MAXFNAME + 1; len++)
+        {
+          lfnchar ch = dirinfo->fd_lfname[len];
+
+          if (ch == '\0' || ch > 0x7f)
+            {
+              break;
+            }
+
+          name[len] = (char)ch;
+        }
+
+      name[len] = '\0';
+
+      if (dirinfo->fd_lfname[len] == '\0')
         {
           /* Get short file name for given path */
 
-          char name[DIR_MAXFNAME];
-          FAR const char *tmp;
+          FAR const char *tmp = name;
 
-          memcpy(name, dirinfo->fd_lfname, DIR_MAXFNAME);
-          tmp = (FAR const char *)name;
           if (fat_parsesfname(&tmp, dirinfo, NULL) != OK)
             {
               /* The name fits the short form's length but cannot be
