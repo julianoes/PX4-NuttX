@@ -306,7 +306,7 @@ void mpu_early_reset(void);
 #  define mpu_early_reset() do { } while (0)
 #endif
 
-#ifdef CONFIG_ARM_MPU
+#if defined(CONFIG_ARM_MPU) || defined(CONFIG_ARM_MPU_EARLY_RESET)
 
 /****************************************************************************
  * Public Function Prototypes
@@ -726,5 +726,5 @@ void mpu_initialize(const struct mpu_region_s *table, size_t count,
 #endif
 
 #endif /* __ASSEMBLY__ */
-#endif /* CONFIG_ARM_MPU */
+#endif /* CONFIG_ARM_MPU || CONFIG_ARM_MPU_EARLY_RESET */
 #endif /* __ARCH_ARM_SRC_ARM_M_MPU_H */
