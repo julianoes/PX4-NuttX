@@ -82,7 +82,7 @@ void stm32_flash_swapbanks(void);
  *
  ****************************************************************************/
 
-int stm32_flash_lock(void);
+int stm32_flash_lock(size_t addr);
 
 /****************************************************************************
  * Name: stm32_flash_unlock
@@ -92,7 +92,7 @@ int stm32_flash_lock(void);
  *
  ****************************************************************************/
 
-int stm32_flash_unlock(void);
+int stm32_flash_unlock(size_t addr);
 
 /****************************************************************************
  * Name: stm32_flash_writeprotect
