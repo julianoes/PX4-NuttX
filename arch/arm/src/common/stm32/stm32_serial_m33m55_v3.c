@@ -2326,15 +2326,17 @@ static void stm32serial_shutdown(struct uart_dev_s *dev)
 
   stm32serial_disableusartint(priv, NULL);
 
-  /* Disable USART APB1/2 clock */
-
-  stm32serial_setapbclock(dev, false);
-
   /* Disable Rx, Tx, and the UART */
 
   regval  = stm32serial_getreg(priv, STM32_USART_CR1_OFFSET);
   regval &= ~(USART_CR1_UE | USART_CR1_TE | USART_CR1_RE);
   stm32serial_putreg(priv, STM32_USART_CR1_OFFSET, regval);
+
+  /* Disable USART APB1/2 clock.  This must come last: on the STM32N6, an
+   * access to a peripheral without a clock stalls the bus.
+   */
+
+  stm32serial_setapbclock(dev, false);
 
   /* Release pins. "If the serial-attached device is powered down, the TX
    * pin causes back-powering, potentially confusing the device to the point
