@@ -79,7 +79,8 @@
 #define MX66UW_SECTOR_SHIFT     12
 #define MX66UW_SECTOR_SIZE      (1 << MX66UW_SECTOR_SHIFT)
 #define MX66UW_NSECTORS         32768
-#define MX66UW_FLASH_SIZE       (MX66UW_SECTOR_SIZE * MX66UW_NSECTORS)
+#define MX25UM_NSECTORS         16384
+#define MX66UW_FLASH_SIZE(p)    ((p)->nsectors << MX66UW_SECTOR_SHIFT)
 #define MX66UW_ERASED_STATE     0xff
 
 /* Timing *******************************************************************/
@@ -97,6 +98,8 @@
 #define MX66UW_MANUFACTURER     0xc2
 #define MX66UW_MEMORY_TYPE      0x81
 #define MX66UW_MEMORY_DENSITY   0x3b
+#define MX25UM_MEMORY_TYPE      0x80
+#define MX25UM_MEMORY_DENSITY   0x3a
 
 /****************************************************************************
  * Private Types
@@ -106,6 +109,8 @@ struct mx66uw_dev_s
 {
   struct mtd_dev_s mtd;
   FAR struct qspi_dev_s *qspi;
+  FAR const char *model;
+  uint32_t nsectors;
   bool sopi;
 };
 
@@ -303,8 +308,22 @@ static int mx66uw_read_id(FAR struct mx66uw_dev_s *priv)
       return ret;
     }
 
-  if (id[0] != MX66UW_MANUFACTURER || id[1] != MX66UW_MEMORY_TYPE ||
-      id[2] != MX66UW_MEMORY_DENSITY)
+  if (id[0] != MX66UW_MANUFACTURER)
+    {
+      return -ENODEV;
+    }
+
+  if (id[1] == MX66UW_MEMORY_TYPE && id[2] == MX66UW_MEMORY_DENSITY)
+    {
+      priv->model    = "MX66UW1G45G";
+      priv->nsectors = MX66UW_NSECTORS;
+    }
+  else if (id[1] == MX25UM_MEMORY_TYPE && id[2] == MX25UM_MEMORY_DENSITY)
+    {
+      priv->model    = "MX25UM51245G";
+      priv->nsectors = MX25UM_NSECTORS;
+    }
+  else
     {
       return -ENODEV;
     }
@@ -531,8 +550,8 @@ static int mx66uw_erase(FAR struct mtd_dev_s *dev, off_t startblock,
   size_t erased;
   int ret;
 
-  if (startblock < 0 || startblock >= MX66UW_NSECTORS ||
-      nblocks > MX66UW_NSECTORS - startblock)
+  if (startblock < 0 || startblock >= priv->nsectors ||
+      nblocks > priv->nsectors - startblock)
     {
       return -EINVAL;
     }
@@ -580,8 +599,8 @@ static ssize_t mx66uw_bwrite(FAR struct mtd_dev_s *dev, off_t startblock,
   int ret;
 
   if (startblock < 0 || startblock >=
-      (MX66UW_FLASH_SIZE >> MX66UW_PAGE_SHIFT) ||
-      nblocks > (MX66UW_FLASH_SIZE >> MX66UW_PAGE_SHIFT) - startblock)
+      (MX66UW_FLASH_SIZE(priv) >> MX66UW_PAGE_SHIFT) ||
+      nblocks > (MX66UW_FLASH_SIZE(priv) >> MX66UW_PAGE_SHIFT) - startblock)
     {
       return -EINVAL;
     }
@@ -615,8 +634,8 @@ static ssize_t mx66uw_read(FAR struct mtd_dev_s *dev, off_t offset,
   FAR struct mx66uw_dev_s *priv = (FAR struct mx66uw_dev_s *)dev;
   int ret;
 
-  if (offset < 0 || offset >= MX66UW_FLASH_SIZE ||
-      nbytes > MX66UW_FLASH_SIZE - offset)
+  if (offset < 0 || offset >= MX66UW_FLASH_SIZE(priv) ||
+      nbytes > MX66UW_FLASH_SIZE(priv) - offset)
     {
       return -EINVAL;
     }
@@ -644,8 +663,8 @@ static ssize_t mx66uw_write(FAR struct mtd_dev_s *dev, off_t offset,
   size_t written;
   int ret;
 
-  if (offset < 0 || offset >= MX66UW_FLASH_SIZE ||
-      nbytes > MX66UW_FLASH_SIZE - offset)
+  if (offset < 0 || offset >= MX66UW_FLASH_SIZE(priv) ||
+      nbytes > MX66UW_FLASH_SIZE(priv) - offset)
     {
       return -EINVAL;
     }
@@ -699,8 +718,8 @@ static int mx66uw_ioctl(FAR struct mtd_dev_s *dev, int cmd,
             {
               geo->blocksize    = MX66UW_PAGE_SIZE;
               geo->erasesize    = MX66UW_SECTOR_SIZE;
-              geo->neraseblocks = MX66UW_NSECTORS;
-              strlcpy(geo->model, "MX66UW1G45G", sizeof(geo->model));
+              geo->neraseblocks = priv->nsectors;
+              strlcpy(geo->model, priv->model, sizeof(geo->model));
               ret = OK;
             }
         }
@@ -717,7 +736,7 @@ static int mx66uw_ioctl(FAR struct mtd_dev_s *dev, int cmd,
             }
           else
             {
-              info->numsectors  = MX66UW_FLASH_SIZE / MX66UW_PAGE_SIZE;
+              info->numsectors  = MX66UW_FLASH_SIZE(priv) / MX66UW_PAGE_SIZE;
               info->sectorsize  = MX66UW_PAGE_SIZE;
               info->startsector = 0;
               info->parent[0]   = '\0';

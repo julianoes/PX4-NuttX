@@ -764,7 +764,8 @@ config MTD_MX25UW25645G
 	default n
 	---help---
 		Enable the MTD driver for the 256-Mbit Macronix MX25UW25645G
-		OctaBus flash memory.  The driver uses the QSPI interface.
+		OctaBus flash memory.  The driver uses the QSPI interface.  The
+		512-Mbit MX25UM51245G is detected and supported as well.
 
 if MTD_MX25UW25645G
 
@@ -962,7 +963,8 @@ config MTD_MX66UW1G45G
 	default n
 	---help---
 		Enable the MTD driver for the 1-Gbit Macronix MX66UW1G45G
-		OctaBus flash memory.  The driver uses the QSPI interface.
+		OctaBus flash memory.  The driver uses the QSPI interface.  The
+		512-Mbit MX25UM51245G is detected and supported as well.
 
 if MTD_MX66UW1G45G
 
