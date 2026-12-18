@@ -458,7 +458,8 @@ void sched_note_add(FAR const void *note, size_t notelen);
 #endif
 
 #if defined(CONFIG_SCHED_INSTRUMENTATION_SWITCH) && \
-    defined(CONFIG_DRIVERS_NOTE)
+    (defined(CONFIG_DRIVERS_NOTE) || \
+     defined(CONFIG_SCHED_INSTRUMENTATION_EXTERNAL))
 void sched_note_start(FAR struct tcb_s *tcb);
 void sched_note_stop(FAR struct tcb_s *tcb);
 void sched_note_suspend(FAR struct tcb_s *tcb);

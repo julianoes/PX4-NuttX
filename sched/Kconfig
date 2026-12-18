@@ -1464,6 +1464,17 @@ config SCHED_INSTRUMENTATION
 			void sched_note_cpu_start(FAR struct tcb_s *tcb, int cpu);
 			void sched_note_cpu_started(FAR struct tcb_s *tcb);
 
+config SCHED_INSTRUMENTATION_EXTERNAL
+	bool "External context switch hooks"
+	depends on SCHED_INSTRUMENTATION_SWITCH && !DRIVERS_NOTE
+	default n
+	---help---
+		The board or application logic provides sched_note_start(),
+		sched_note_stop(), sched_note_suspend() and sched_note_resume()
+		itself, e.g. to measure the CPU load, instead of using a note
+		driver.  Without this option and without a note driver, these
+		hooks are compiled out.
+
 config SCHED_INSTRUMENTATION_FILTER
 	bool "Instrumentation filter"
 	depends on SCHED_INSTRUMENTATION
