@@ -103,7 +103,38 @@
  * so that there is a TxFIFO allocated for each endpoint and with more
  * memory provided for the common RxFIFO.  A more knowledge-able
  * configuration would not allocate any TxFIFO space to OUT endpoints.
+ *
+ * High speed bulk endpoints have a maximum packet size of 512 bytes, which
+ * the TxFIFO of the endpoint has to hold.  There is not enough memory for
+ * all of them, so the defaults provide this for EP1-5.
  */
+
+#ifdef STM32_OTG_EMBEDDED_HSPHY
+#  ifndef CONFIG_USBDEV_RXFIFO_SIZE
+#    define CONFIG_USBDEV_RXFIFO_SIZE 1280
+#  endif
+#  ifndef CONFIG_USBDEV_EP0_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP0_TXFIFO_SIZE 128
+#  endif
+#  ifndef CONFIG_USBDEV_EP1_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP1_TXFIFO_SIZE 512
+#  endif
+#  ifndef CONFIG_USBDEV_EP2_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP2_TXFIFO_SIZE 512
+#  endif
+#  ifndef CONFIG_USBDEV_EP3_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP3_TXFIFO_SIZE 512
+#  endif
+#  ifndef CONFIG_USBDEV_EP4_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP4_TXFIFO_SIZE 512
+#  endif
+#  ifndef CONFIG_USBDEV_EP5_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP5_TXFIFO_SIZE 512
+#  endif
+#  ifndef CONFIG_USBDEV_EP6_TXFIFO_SIZE
+#    define CONFIG_USBDEV_EP6_TXFIFO_SIZE 128
+#  endif
+#endif
 
 #ifndef CONFIG_USBDEV_RXFIFO_SIZE
 #  define CONFIG_USBDEV_RXFIFO_SIZE (STM32_OTG_FIFO_SIZE - STM32_OTG_FIFO_SIZE/4/2/STM32_NENDPOINTS*4*STM32_NENDPOINTS)
@@ -3467,6 +3498,22 @@ static inline void stm32_enuminterrupt(struct stm32_usbdev_s *priv)
   regval |=  OTG_GUSBCFG_TRDT(6);
 #endif
   stm32_putreg(regval, STM32_OTG_GUSBCFG);
+
+#ifdef STM32_OTG_EMBEDDED_HSPHY
+  /* The host may only support full speed: report the speed that resulted
+   * from the enumeration to the class driver.
+   */
+
+  regval = stm32_getreg(STM32_OTG_DSTS);
+  if ((regval & OTG_DSTS_ENUMSPD_MASK) == OTG_DSTS_ENUMSPD_HS)
+    {
+      priv->usbdev.speed = USB_SPEED_HIGH;
+    }
+  else
+    {
+      priv->usbdev.speed = USB_SPEED_FULL;
+    }
+#endif
 }
 
 /****************************************************************************
@@ -5305,6 +5352,16 @@ static void stm32_hwinitialize(struct stm32_usbdev_s *priv)
 
   stm32_putreg(OTG_GAHBCFG_TXFELVL, STM32_OTG_GAHBCFG);
 
+#ifdef STM32_OTG_EMBEDDED_HSPHY
+  /* Clear the PHYSEL bit in the GUSBCFG register to select the embedded
+   * high speed PHY on the UTMI+ interface.
+   */
+
+  regval = stm32_getreg(STM32_OTG_GUSBCFG);
+  regval &= ~OTG_GUSBCFG_PHYSEL;
+  stm32_putreg(regval, STM32_OTG_GUSBCFG);
+#endif
+
 #if (defined(CONFIG_STM32_OTGHS_USBDEV) &&                            \
      defined(CONFIG_STM32_OTGHS_NO_ULPI)) ||                          \
   defined(CONFIG_STM32_OTGFS_USBDEV)
@@ -5371,6 +5428,12 @@ static void stm32_hwinitialize(struct stm32_usbdev_s *priv)
   /* Detection Enable when set */
 
   regval |= OTG_GCCFG_VBDEN;
+#elif defined(STM32_OTG_EMBEDDED_HSPHY)
+  /* The embedded high speed PHY does not attach to the bus without a valid
+   * VBUS either.
+   */
+
+  regval |= (OTG_GCCFG_VBVALOVAL | OTG_GCCFG_VBVALEXTOEN);
 #endif
 
   stm32_putreg(regval, STM32_OTG_GCCFG);
@@ -5664,6 +5727,9 @@ void arm_usbinitialize(void)
    *    current detection.
    */
 
+  /* The embedded high speed PHY has dedicated pins */
+
+#ifndef STM32_OTG_EMBEDDED_HSPHY
 #if !(defined(CONFIG_STM32_OTGHS_USBDEV) &&       \
       defined(CONFIG_STM32_OTGHS_EXTERNAL_ULPI))
   /* Configure OTG alternate function pins */
@@ -5702,6 +5768,7 @@ void arm_usbinitialize(void)
 
   stm32_usbulpireset((struct usbdev_s *) priv);
 #endif
+#endif /* !STM32_OTG_EMBEDDED_HSPHY */
 
   /* Uninitialize the hardware so that we know that we are starting from a
    * known state.

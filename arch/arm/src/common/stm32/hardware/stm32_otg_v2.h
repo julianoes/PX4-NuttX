@@ -457,6 +457,8 @@
 #define OTG_GCCFG_PDEN                (1 << 19) /* Bit 19: Primary detection (PD) mode enable */
 #define OTG_GCCFG_SDEN                (1 << 20) /* Bit 20: Secondary detection (SD) mode enable */
 #define OTG_GCCFG_VBDEN               (1 << 21) /* Bit 21: USB VBUS detection enable */
+#define OTG_GCCFG_VBVALOVAL           (1 << 23) /* Bit 23: VBUS valid override value (embedded HS PHY) */
+#define OTG_GCCFG_VBVALEXTOEN         (1 << 24) /* Bit 24: VBUS valid override enable (embedded HS PHY) */
 #define OTG_GCCFG_PULLDOWNEN          (1 << 25) /* Bit 25: Host pull-down enable (embedded HS PHY) */
                                                 /* Bits 22-31: Reserved */
 
@@ -679,7 +681,8 @@
 #define OTG_DSTS_SUSPSTS              (1 << 0)                     /* Bit 0: Suspend status */
 #define OTG_DSTS_ENUMSPD_SHIFT        (1)                          /* Bits 1-2: Enumerated speed */
 #define OTG_DSTS_ENUMSPD_MASK         (3 << OTG_DSTS_ENUMSPD_SHIFT)
-#  define OTG_DSTS_ENUMSPD_FS         (3 << OTG_DSTS_ENUMSPD_MASK) /* Full speed */
+#  define OTG_DSTS_ENUMSPD_HS        (0 << OTG_DSTS_ENUMSPD_SHIFT) /* High speed */
+#  define OTG_DSTS_ENUMSPD_FS        (3 << OTG_DSTS_ENUMSPD_SHIFT) /* Full speed */
                                                                    /* Bits 4-7: Reserved */
 #define OTG_DSTS_EERR                 (1 << 3)                     /* Bit 3: Erratic error */
 #define OTG_DSTS_SOFFN_SHIFT          (8)                          /* Bits 8-21: Frame number of the received SOF */
