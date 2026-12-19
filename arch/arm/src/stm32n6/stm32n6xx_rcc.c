@@ -557,9 +557,11 @@ static inline void rcc_enableapb5(void)
 #ifdef STM32_BOARD_USEHSE
 static void rcc_enablehse(void)
 {
+  uint32_t oldval;
   uint32_t regval;
 
-  regval = getreg32(STM32_RCC_HSECFGR);
+  oldval = getreg32(STM32_RCC_HSECFGR);
+  regval = oldval;
   regval &= ~(RCC_HSECFGR_HSEBYP | RCC_HSECFGR_HSEEXT |
               RCC_HSECFGR_HSEDIV2SEL);
 #ifdef STM32_HSE_BYPASS
@@ -568,7 +570,18 @@ static void rcc_enablehse(void)
 #ifdef STM32_HSE_DIV2
   regval |= RCC_HSECFGR_HSEDIV2SEL;
 #endif
-  putreg32(regval, STM32_RCC_HSECFGR);
+
+  if (regval != oldval)
+    {
+      /* The configuration is locked while the HSE is on, and the boot ROM or
+       * a bootloader may have left it on.  The CPU and system clocks run
+       * from HSI at this point.
+       */
+
+      putreg32(RCC_CR_HSEON, STM32_RCC_CCR);
+      rcc_waitflag(STM32_RCC_SR, RCC_SR_HSERDY, false);
+      putreg32(regval, STM32_RCC_HSECFGR);
+    }
 
   putreg32(RCC_CR_HSEON, STM32_RCC_CSR);
   rcc_waitflag(STM32_RCC_SR, RCC_SR_HSERDY, true);
